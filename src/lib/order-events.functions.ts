@@ -76,6 +76,7 @@ export const sendManualMessage = createServerFn({ method: "POST" })
             `https://graph.facebook.com/${GRAPH_VERSION}/${cred.phone_number_id}/messages`,
             {
               method: "POST",
+              signal: AbortSignal.timeout(20_000),
               headers: {
                 Authorization: `Bearer ${cred.access_token}`,
                 "Content-Type": "application/json",

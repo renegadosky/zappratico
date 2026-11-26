@@ -14,7 +14,7 @@ export function StripeEmbeddedCheckout({ priceId, customerEmail, returnUrl }: Pr
       data: {
         priceId,
         customerEmail,
-        returnUrl: returnUrl || `${window.location.origin}/checkout/return?session_id={CHECKOUT_SESSION_ID}`,
+        returnUrl: returnUrl || `${window.location.origin}/plans?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
         environment: getStripeEnvironment(),
       },
     });

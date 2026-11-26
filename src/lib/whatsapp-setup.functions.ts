@@ -49,7 +49,7 @@ export const verifyWhatsAppCredentials = createServerFn({ method: "POST" })
     try {
       const res = await fetch(
         `https://graph.facebook.com/${GRAPH_VERSION}/${cred.phone_number_id}?fields=display_phone_number,verified_name,quality_rating`,
-        { headers: { Authorization: `Bearer ${cred.access_token}` } },
+        { signal: AbortSignal.timeout(20_000), headers: { Authorization: `Bearer ${cred.access_token}` } },
       );
       const json: any = await res.json().catch(() => ({}));
       if (!res.ok || json?.error) {
@@ -82,7 +82,7 @@ export const selfCheckWebhook = createServerFn({ method: "POST" })
     const challenge = `lov_${Math.random().toString(36).slice(2, 10)}`;
     const url = `${data.origin.replace(/\/$/, "")}/api/public/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=${encodeURIComponent(cred.verify_token)}&hub.challenge=${challenge}`;
     try {
-      const res = await fetch(url, { method: "GET" });
+      const res = await fetch(url, { method: "GET", signal: AbortSignal.timeout(20_000), });
       const txt = await res.text();
       if (res.status === 200 && txt.trim() === challenge) {
         return { ok: true, reason: "Webhook respondeu corretamente. Pode colar na Meta.", status: 200 };
@@ -107,7 +107,7 @@ export const subscribeWaba = createServerFn({ method: "POST" })
     try {
       const res = await fetch(
         `https://graph.facebook.com/${GRAPH_VERSION}/${cred.business_account_id}/subscribed_apps`,
-        { method: "POST", headers: { Authorization: `Bearer ${cred.access_token}` } },
+        { method: "POST", signal: AbortSignal.timeout(20_000), headers: { Authorization: `Bearer ${cred.access_token}` } },
       );
       const json: any = await res.json().catch(() => ({}));
       if (!res.ok || json?.error) {

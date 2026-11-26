@@ -7,7 +7,7 @@
  */
 
 import { buildPixPayload } from "@/lib/pix";
-import { chatCompletion, isAiConfigured } from "@/server/ai.server";
+import { chatCompletion, isAiConfigured, parseJsonLoose } from "@/server/ai.server";
 import { computePlatformFee } from "@/lib/platform-fee";
 
 import { normalizeImageUrl, isLikelyImageUrl } from "@/lib/image-url";
@@ -229,16 +229,16 @@ Devolva SOMENTE o JSON, sem texto extra ao redor.`;
 /* ----------------- helpers ----------------- */
 
 async function parseAndExpand(raw: string, opts: GenerateReplyOpts): Promise<GenerateReplyResult> {
-  // limpa possíveis cercas markdown
-  const cleaned = raw.replace(/^```json\s*/i, "").replace(/^```\s*/, "").replace(/```$/g, "").trim();
+  const fallbackText = opts.bot.away_message ?? "Recebi sua mensagem! Em breve te respondo. 🙏";
+  const cleaned = raw.replace(/```(?:json)?/gi, "").trim();
 
-  let parsed: any;
-  try {
-    parsed = JSON.parse(cleaned);
-  } catch {
-    // fallback: trata tudo como texto
+  const parsed: any = parseJsonLoose(raw);
+  if (!parsed || typeof parsed !== "object") {
+    // A IA respondeu texto puro (sem JSON): manda como texto. Mas se parece um JSON quebrado,
+    // NUNCA mostra isso ao cliente — usa a mensagem padrão.
+    const looksLikeJson = /^[\s]*[{[]/.test(cleaned) || /"messages"\s*:/.test(cleaned);
     return {
-      replies: cleaned ? [{ type: "text", content: cleaned }] : [],
+      replies: [{ type: "text", content: looksLikeJson || !cleaned ? fallbackText : cleaned.slice(0, 1000) }],
       order: null,
     };
   }
@@ -424,7 +424,7 @@ async function parseAndExpand(raw: string, opts: GenerateReplyOpts): Promise<Gen
 
   if (out.length === 0) {
     return {
-      replies: [{ type: "text", content: opts.bot.away_message ?? "Recebi sua mensagem! Em breve te respondo." }],
+      replies: [{ type: "text", content: fallbackText }],
       order: detectedOrder,
     };
   }

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { AiError, chatCompletion, isAiConfigured } from "@/server/ai.server";
+import { AiError, chatCompletion, isAiConfigured, parseJsonLoose } from "@/server/ai.server";
 
 const InputSchema = z.object({
   tone: z.enum(["formal", "casual", "descontraido"]),
@@ -34,15 +34,14 @@ Português brasileiro. ${toneInstruction}`;
             { role: "user", content: userPrompt },
           ],
           json: true,
+          maxTokens: 4096,
         })) || "{}";
     } catch (e) {
       if (e instanceof AiError) throw new Error(e.message);
       throw e;
     }
-    let parsed: Record<string, string>;
-    try {
-      parsed = JSON.parse(content);
-    } catch {
+    const parsed = parseJsonLoose<Record<string, string>>(content);
+    if (!parsed || typeof parsed !== "object") {
       throw new Error("IA retornou formato inválido. Tente novamente.");
     }
     // Manter apenas chaves originais

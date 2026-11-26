@@ -100,6 +100,7 @@ async function createMercadoPagoPix(input: GatewayChargeInput): Promise<GatewayC
 
   const res = await fetch(`${MP_API}/v1/payments`, {
     method: "POST",
+    signal: AbortSignal.timeout(20_000),
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
@@ -145,6 +146,7 @@ async function asaasFetch(
 ): Promise<Response> {
   return fetch(`${asaasBase(apiKey)}${path}`, {
     method: init.method,
+    signal: AbortSignal.timeout(20_000),
     headers: {
       access_token: apiKey,
       "Content-Type": "application/json",
@@ -246,6 +248,7 @@ export async function fetchGatewayPaymentStatus(args: {
     const token = args.credentials.mpAccessToken?.trim();
     if (!token) return { paid: false, status: "no_credentials" };
     const res = await fetch(`${MP_API}/v1/payments/${args.chargeId}`, {
+      signal: AbortSignal.timeout(20_000),
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) return { paid: false, status: `error_${res.status}` };
@@ -288,6 +291,7 @@ export async function refundGatewayPayment(args: {
     if (!token) return { ok: false, status: "no_credentials", refundedCents: 0, message: "Access Token do Mercado Pago não configurado." };
     const res = await fetch(`${MP_API}/v1/payments/${args.chargeId}/refunds`, {
       method: "POST",
+      signal: AbortSignal.timeout(20_000),
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
